@@ -23,7 +23,10 @@ Shader "Custom/FluidBackground"
         [HideInInspector] _StencilWriteMask ("Stencil Write Mask", Float) = 255
         [HideInInspector] _StencilReadMask ("Stencil Read Mask", Float) = 255
         [HideInInspector] _ColorMask ("Color Mask", Float) = 15
+        [HideInInspector] _ClipRect ("Clip Rect", Vector) = (0, 0, 0, 0)
         [HideInInspector] unity_GUIZTestMode ("ZTest Mode", Float) = 4
+        [HideInInspector] _Cull ("Cull", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 0
     }
     
     SubShader
@@ -46,9 +49,9 @@ Shader "Custom/FluidBackground"
             WriteMask [_StencilWriteMask]
         }
         
-        Cull Off
+        Cull [_Cull]
         Lighting Off
-        ZWrite Off
+        ZWrite [_ZWrite]
         ZTest [unity_GUIZTestMode]
         Blend SrcAlpha OneMinusSrcAlpha
         ColorMask [_ColorMask]

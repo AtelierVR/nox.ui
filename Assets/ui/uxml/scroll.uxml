@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:ScrollView name="scroll" class="ui-scroll" mode="Vertical" />
+</ui:UXML>

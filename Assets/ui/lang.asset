@@ -29,6 +29,50 @@ MonoBehaviour:
       value: Close
     - key: ui.fps
       value: '{0} FPS'
+    - key: layout.home.title
+      value: Home
+    - key: layout.home.subtitle
+      value: Your space
+    - key: layout.home.tab.home
+      value: Overview
+    - key: layout.home.tab.friends
+      value: Friends
+    - key: layout.home.tab.widgets
+      value: Widgets
+    - key: layout.home.search
+      value: Search a friend
+    - key: layout.home.online
+      value: Online
+    - key: layout.home.placeholder
+      value: Nothing here yet
+    - key: layout.home.count
+      value: '{0} result(s)'
+    - key: layout.home.caption
+      value: Declarative layout · legacy screens are untouched
+    - key: layout.home.metric.notifications
+      value: Notifications · unread
+    - key: layout.home.metric.friends
+      value: Friends · online
+    - key: layout.menu.settings
+      value: Settings
+    - key: layout.home.dashboard
+      value: Dashboard
+    - key: layout.menu.applications
+      value: Applications
+    - key: layout.menu.inventory
+      value: Inventory
+    - key: layout.menu.search
+      value: Search
+    - key: layout.menu.help
+      value: Help
+    - key: layout.menu.sessions
+      value: Sessions
+    - key: layout.menu.microphone
+      value: Microphone
+    - key: widgets.title
+      value: Widgets
+    - key: friends.group.favorite_index
+      value: 'Favorites #{0}'
   - IETF: fr-FR
     entries:
     - key: settings.entry.audio.channel.ui
@@ -39,3 +83,47 @@ MonoBehaviour:
       value: Fermer
     - key: ui.fps
       value: '{0} FPS'
+    - key: layout.home.title
+      value: Accueil
+    - key: layout.home.subtitle
+      value: Votre espace
+    - key: layout.home.tab.home
+      value: Aperçu
+    - key: layout.home.tab.friends
+      value: Amis
+    - key: layout.home.tab.widgets
+      value: Widgets
+    - key: layout.home.search
+      value: Rechercher un ami
+    - key: layout.home.online
+      value: En ligne
+    - key: layout.home.placeholder
+      value: Rien pour le moment
+    - key: layout.home.count
+      value: '{0} résultat(s)'
+    - key: layout.home.caption
+      value: Mise en page déclarative · les écrans historiques restent intacts
+    - key: layout.home.metric.notifications
+      value: Notifications · non lues
+    - key: layout.home.metric.friends
+      value: Amis · en ligne
+    - key: layout.menu.settings
+      value: Paramètres
+    - key: layout.home.dashboard
+      value: Tableau de bord
+    - key: layout.menu.applications
+      value: Applications
+    - key: layout.menu.inventory
+      value: Inventaire
+    - key: layout.menu.search
+      value: Rechercher
+    - key: layout.menu.help
+      value: Aide
+    - key: layout.menu.sessions
+      value: Sessions
+    - key: layout.menu.microphone
+      value: Microphone
+    - key: widgets.title
+      value: Widgets
+    - key: friends.group.favorite_index
+      value: 'Favoris #{0}'

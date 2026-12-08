@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="ui-row" style="flex-direction: row;" />
+</ui:UXML>
