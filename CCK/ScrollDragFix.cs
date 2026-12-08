@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nox.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -88,6 +89,12 @@ namespace Nox.CCK.UI {
 		private readonly List<Selectable> _cancelled = new();
 
 		private PointerEventData _pointer;
+
+		private void OnEnable() {
+		}
+
+		private void OnDisable() {
+		}
 
 		/// <summary>
 		/// Puts the interactivity of the pressed control back, after a release that scrolled cancelled its click.
@@ -278,6 +285,8 @@ namespace Nox.CCK.UI {
 
 			var move = Limit(drag.Target, view, wanted - content.anchoredPosition);
 			content.anchoredPosition += move;
+
+			UiScrollEvents.Raise(drag.Target);
 
 			var elapsed = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
 			drag.Velocity = Vector2.Lerp(drag.Velocity, move / elapsed, 0.5f);

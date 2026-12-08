@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nox.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -36,6 +37,13 @@ namespace Nox.CCK.UI {
 		private readonly List<RaycastResult> _results = new List<RaycastResult>();
 		private readonly List<UiPointerState> _pointers = new();
 
+		private void OnEnable() {
+		}
+
+		private void OnDisable() {
+		}
+
+		/// <summary>Remembers the scroll of the frame and the position of the content before it moves.</summary>
 		private void Update() {
 			_armed = false;
 
@@ -69,6 +77,7 @@ namespace Nox.CCK.UI {
 			}
 		}
 
+		/// <summary>Scrolls the target when nothing else did it during the frame.</summary>
 		private void LateUpdate() {
 			if (!_armed)
 				return;
