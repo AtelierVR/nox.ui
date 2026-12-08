@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Nox.CCK.Mods.Cores;
@@ -9,9 +7,7 @@ using Nox.CCK.Utils;
 
 namespace Nox.UI.Runtime {
 	public class PageManager : INoxObject, IDisposable {
-		public const string GotoEvent = "menu_goto";
 		public const string ActionEvent = "menu_action";
-		public const string DisplayEvent = "menu_display";
 
 		public const string RadialGotoEvent = "radial_goto";
 		public const string RadialDisplayEvent = "radial_display";
@@ -22,7 +18,6 @@ namespace Nox.UI.Runtime {
 		public PageManager(Client client) {
 			_client = client;
 			_events = new[] {
-				_client.CoreAPI.EventAPI.Subscribe(DisplayEvent, OnDisplay),
 				_client.CoreAPI.EventAPI.Subscribe(ActionEvent, OnAction),
 				_client.CoreAPI.EventAPI.Subscribe(RadialDisplayEvent, OnRadialDisplay),
 			};
@@ -38,14 +33,8 @@ namespace Nox.UI.Runtime {
 			=> Client.Instance.CoreAPI;
 #endif
 
-		public static void SendAction(int menuId, string action, int move = 0)
-			=> GetCoreAPI().EventAPI.Emit(ActionEvent, menuId, action, move);
-
-		public static void SendDisplay(int menuId, IPage page)
-			=> GetCoreAPI().EventAPI.Emit(DisplayEvent, menuId, page);
-
-		public static void SendGoto(int menuId, string key, params object[] args)
-			=> GetCoreAPI().EventAPI.Emit(GotoEvent, Wrap(menuId, key, args));
+		public static void SendAction(int menuId, string action, int move = 0, int tab = 0)
+			=> GetCoreAPI().EventAPI.Emit(ActionEvent, menuId, action, move, tab);
 
 		public static void SendRadialGoto(int menuId, string path, params object[] args)
 			=> GetCoreAPI().EventAPI.Emit(RadialGotoEvent, Wrap(menuId, path, args));
@@ -65,34 +54,25 @@ namespace Nox.UI.Runtime {
 			if (!context.TryGet(0, out int id) || !context.TryGet(1, out string action)) return;
 			var menu = _client.Manager.Get<IMenu>(id);
 			if (menu == null) return;
+
+			var tabs = menu.Tabs;
+			if (tabs.Length == 0) return;
+
+			context.TryGet(3, out int index);
+
+			var tab = tabs[Math.Clamp(index, 0, tabs.Length - 1)];
+
 			switch (action) {
-				case "move":
-					if (!context.TryGet(0, out int move) || move == 0) return;
-					if (move < 0) menu.GoBack(-move);
-					else menu.GoForward(move);
-					break;
 				case "back":
-					menu.GoBack();
+					tab.History.Back();
 					break;
 				case "forward":
-					menu.GoForward();
+					tab.History.Forward();
 					break;
 				case "refresh":
-					menu.GetCurrent()?.OnRefresh();
+					tab.Reload();
 					break;
 			}
-		}
-
-		private void OnDisplay(EventData context) {
-			if (!context.TryGet(0, out int id)) return;
-			var menu = _client.Manager.Get<IMenu>(id);
-			if (menu == null) return;
-			context.TryGet(1, out IPage page);
-			if (context.TryGet(1, out Dictionary<string, object> data))
-				page = ActionPage.From(data);
-			if (page == null) return;
-			if (ReferenceEquals(menu.GetCurrent(), page)) return;
-			menu.Go(page);
 		}
 
 		private void OnRadialDisplay(EventData context) {

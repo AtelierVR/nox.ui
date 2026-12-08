@@ -12,6 +12,8 @@
         "Nox.Settings",
         "Nox.Audio",
         "Nox.CCK.Audio",
+        "Nox.Social.Clients",
+        "Nox.CCK.Network",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

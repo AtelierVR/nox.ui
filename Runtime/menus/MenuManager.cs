@@ -105,7 +105,7 @@ namespace Nox.UI.Runtime {
 
 			var menu = await PageManager
 				.GetAssetAsync<GameObject>("prefabs/menu.prefab")
-				.InstantiateAsync<Menu>(container.Container, cancellationToken: cancellationToken);
+				.InstantiateAsync<MainMenu>(container.Container, cancellationToken: cancellationToken);
 
 			// The instantiation was cancelled (or failed): nothing was added to the manager.
 			if (menu == null)

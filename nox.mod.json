@@ -59,12 +59,17 @@
       "id": "com.unity.inputsystem",
       "type": "depends",
       "register": "upm:1.19.0"
+    },
+    {
+      "id": "nox.social",
+      "type": "recommends",
+      "version": ">=1.0.0",
+      "register": "git+https://github.com/AtelierVR/nox.social.git"
     }
   ],
   "entrypoints": {
     "client": [
       "Nox.UI.Runtime.Client",
-      "Nox.UI.Runtime.DefaultPagesClient"
     ],
     "main": [
       "Nox.UI.Runtime.Main"

@@ -1,13 +1,18 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Nox.UI.Declarative;
 using Nox.UI.modals;
-using UnityEngine;
 
 namespace Nox.UI {
 	/// <summary>
 	/// Interface for the UI API, providing methods to manage menus.
 	/// </summary>
 	public interface IUiAPI {
+		/// <summary>
+		/// Registry of the declarative documents other mods can provide as pages.
+		/// </summary>
+		public IDocumentRegistry Documents { get; }
+
 		/// <summary>
 		/// Gets a menu by its ID.
 		/// </summary>
@@ -51,12 +56,12 @@ namespace Nox.UI {
 		public UniTask<IRadialMenu> MakeRadial(IRadialMenuProvider container, CancellationToken cancellationToken = default);
 
 		/// <summary>
-		/// Sends a goto event to the menu with the specified ID and key.
+		/// Opens the document registered under the specified key in the menu with the specified ID.
 		/// </summary>
 		/// <param name="menuId"></param>
 		/// <param name="key"></param>
 		/// <param name="args"></param>
-		public void SendGoto(int menuId, string key, params object[] args);
+		public void Navigate(int menuId, string path, params (string key, object value)[] arguments);
 
 		/// <summary>
 		/// Sends an action event to the menu with the specified ID.
@@ -64,14 +69,7 @@ namespace Nox.UI {
 		/// <param name="menuId"></param>
 		/// <param name="action"></param>
 		/// <param name="move"></param>
-		public void SendAction(int menuId, string action, int move = 0);
-
-		/// <summary>
-		/// Sends a display event to the menu with the specified ID and page.
-		/// </summary>
-		/// <param name="menuId"></param>
-		/// <param name="page"></param>
-		public void SendDisplay(int menuId, IPage page);
+		public void SendAction(int menuId, string action, int move = 0, int tab = 0);
 
 		/// <summary>
 		/// Creates a new modal builder instance.

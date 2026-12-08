@@ -12,7 +12,10 @@ namespace Nox.UI.Runtime {
 
 		public void OnInitializeEditor(IEditorModCoreAPI api) {
 			CoreAPI                            =  api;
+
 			EditorApplication.hierarchyChanged += OnHierarchyChanged;
+			UiFontInstaller.Install();
+
 			OnHierarchyChanged();
 		}
 

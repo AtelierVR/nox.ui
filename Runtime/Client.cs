@@ -1,18 +1,24 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Nox.CCK.Mods.Cores;
 using Nox.CCK.Mods.Initializers;
 using Nox.CCK.UI;
 using Nox.CCK.Utils;
+using Nox.UI.Declarative;
+using Nox.UI.Keyboards;
 using Nox.UI.modals;
 using UnityEngine;
 
 namespace Nox.UI.Runtime {
 	public class Client : IUiAPI, IClientModInitializer {
-		internal        MenuManager      Manager;
-		private         PageManager      _pages;
-		public          IClientModCoreAPI CoreAPI;
-		internal static Client           Instance;
+		internal        MenuManager         Manager;
+		private         PageManager         _pages;
+		private          uint[]            _documents = Array.Empty<uint>();
+		public          IClientModCoreAPI   CoreAPI;
+		internal static Client              Instance;
+
+		public IDocumentRegistry Documents { get; } = new DocumentRegistry();
 
 		public void OnInitializeClient(IClientModCoreAPI api) {
 			CoreAPI  = api;
@@ -20,11 +26,27 @@ namespace Nox.UI.Runtime {
 			Manager  = new MenuManager(this);
 			_pages   = new PageManager(this);
 
+			_documents = new[] {
+				Documents.Register(new DocumentGenerator(HomeDocument.Create)),
+				Documents.Register(new PartGenerator(HomePart.Create, HomePart.Compare, HomePart.Compatible)),
+				Documents.Register(new DocumentGenerator(KeyboardDocument.Create)),
+				Documents.Register(new DocumentGenerator(ErrorDocument.Create))
+			};
+
+			Main.Instance?.Documents.Changed.AddListener(Menu.ReloadAll);
 			InstantiateHelper.OnInstantiate.AddListener(EnsureScrollFix);
+
+			UiShaderWarmup.Run();
 		}
 
 		public void OnDisposeClient() {
 			InstantiateHelper.OnInstantiate.RemoveListener(EnsureScrollFix);
+			Main.Instance?.Documents.Changed.RemoveListener(Menu.ReloadAll);
+
+			foreach (var document in _documents)
+				Documents.Unregister(document);
+
+			_documents = Array.Empty<uint>();
 
 			Manager.Dispose();
 			_pages.Dispose();
@@ -79,17 +101,14 @@ namespace Nox.UI.Runtime {
 		public async UniTask<IRadialMenu> MakeRadial(IRadialMenuProvider container, CancellationToken cancellationToken = default)
 			=> await Manager.MakeRadial(container, cancellationToken);
 
-		public void SendGoto(int menuId, string key, params object[] args)
-			=> PageManager.SendGoto(menuId, key, args);
-
 		public void SendRadialGoto(int menuId, string path, params object[] args)
 			=> PageManager.SendRadialGoto(menuId, path, args);
 
-		public void SendAction(int menuId, string action, int move = 0)
-			=> PageManager.SendAction(menuId, action, move);
+		public void Navigate(int menuId, string path, params (string key, object value)[] arguments)
+			=> Menu.Navigate(menuId, path, ContextExtensions.ToDictionary(arguments));
 
-		public void SendDisplay(int menuId, IPage page)
-			=> PageManager.SendDisplay(menuId, page);
+		public void SendAction(int menuId, string action, int move = 0, int tab = 0)
+			=> PageManager.SendAction(menuId, action, move, tab);
 
 		public IModalBuilder MakeModal(IMenu menu) {
 			if (menu is IModalMenu m)

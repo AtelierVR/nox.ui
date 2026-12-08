@@ -1,400 +1,370 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Nox.CCK.Theme;
 using Nox.CCK.Utils;
-using Nox.UI.Audio;
-using Nox.UI.modals;
+using Nox.UI.Declarative;
+using Nox.UI.Declarative.Layouts;
 using UnityEngine;
-using Logger = Nox.CCK.Utils.Logger;
-using Object = UnityEngine.Object;
 
 namespace Nox.UI.Runtime {
-	public class Menu : MonoBehaviour, IMenu, INoxObject, IModalMenu, IAudioMenu {
-		[Header("Menu Settings")]
-		public string defaultKey = HomePage.GetStaticKey();
+	/// <summary>
+	/// Base of every menu: it hosts a single tab, resolves the document of the current path and renders
+	/// its content. A concrete menu decides where it mounts and what it renders
+	/// (see <see cref="MainMenu"/> and <see cref="KeyboardMenu"/>).
+	/// </summary>
+	public abstract class Menu : MonoBehaviour, IMenu {
+		[SerializeField] protected string defaultPath = "home";
 
-		public readonly object[] defaultArguments = Array.Empty<object>();
-
-		[Header("References")]
-		public BottomOrbiter bottomOrbiter;
-
-		public TopOrbiter topOrbiter;
-		public RectTransform contentContainer;
-		public RectTransform modalContainer;
-		public ExternalAudioMenu audioMenu;
+		/// <summary>Provider that created the menu.</summary>
 		public IMenuProvider Provider;
 
-		internal HistoryList History;
 		internal Client Client;
 
+		private static readonly List<Menu> Instances = new();
 
-		public static Dictionary<string, List<NavigationData>> GetDefaultData()
-			=> new() {
-				{
-					"applications",
-					new List<NavigationData> {
-						new() {
-							Key = "home",
-							// text               = "home",
-							Icon               = "ui:icons/home.png",
-							Action             = "home",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto,
-						},
-						new() {
-							Key = "applications",
-							// text               = "applications",
-							Icon               = "ui:icons/apps.png",
-							Action             = "applications",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						},
-						new() {
-							Key = "inventory",
-							// text               = "inventory",
-							Icon               = "ui:icons/inventory.png",
-							Action             = "inventory",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						},
-						new() {
-							Key = "friends",
-							// text               = "friends",
-							Icon               = "ui:icons/friend.png",
-							Action             = "friends",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						},
-						new() {
-							Key = "search",
-							// text               = "search",
-							Icon               = "ui:icons/explore.png",
-							Action             = "search",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						},
-						new() {
-							Key = "settings",
-							// text               = "settings",
-							Icon               = "ui:icons/settings.png",
-							Action             = "settings",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						}
-					}
-				}, {
-					"specials",
-					new List<NavigationData> {
-						new() {
-							Key = "help",
-							// text               = "help",
-							Icon               = "ui:icons/question.png",
-							Action             = "help",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { "ui/how-to-use-menu" },
-							executionType      = NavigationExecution.Goto,
-						},
-						new() {
-							Key = "session",
-							// text               = "sessions",
-							Icon               = "ui:icons/group.png",
-							Action             = "session",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto
-						}
-					}
-				}, {
-					"actions",
-					new List<NavigationData> {
-						new() {
-							Key = "notifications",
-							// text               = "notifications",
-							Icon               = "nox.ui:icons/notifications.png",
-							Action             = "notifications",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Goto,
-						},
-						new() {
-							Key              = "time",
-							text             = "time",
-							Flags            = NavigationFlags.Enable,
-							GetCustomContent = async (tr, ct) => await PageManager
-								.GetAssetAsync<GameObject>("prefabs/time.prefab", ct)
-								.InstantiateAsync(tr, cancellationToken: ct),
-							executionType    = NavigationExecution.None,
-						},
-						new() {
-							Key = "exit",
-							// text = "exit",
-							Icon               = "nox.ui:icons/power.png",
-							Action             = "exit",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Event,
-						}
-					}
-				}, {
-					"histories",
-					new List<NavigationData> {
-						new() {
-							Key = "back",
-							// text               = "back",
-							Icon               = "ui:icons/left.png",
-							Action             = "back",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Action,
-						},
-						new() {
-							Key = "forward",
-							// text               = "forward",
-							Icon               = "ui:icons/right.png",
-							Action             = "forward",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Action,
-						},
-						new() {
-							Key = "refresh",
-							// text               = "refresh",
-							Icon               = "ui:icons/refresh.png",
-							Action             = "refresh",
-							Flags              = NavigationFlags.Button,
-							ExecutionArguments = new object[] { },
-							executionType      = NavigationExecution.Action,
-						}
-					}
-				}
-			};
-
-		public Menu() {
-			History = new HistoryList(this);
-		}
-
-		private void Start()
-			=> StartAsync(this.GetCancellationTokenOnDestroy()).Forget();
-
-		private async UniTask StartAsync(CancellationToken cancellationToken) {
-			foreach (var o in GetInternalOrbiters())
-				foreach (var p in o.GetInternalParts()) {
-					p.SetActive(false);
-					p.menu = this;
-				}
-
-			var tasks = from data
-					in GetDefaultData()
-						let part = GetPart(data.Key)
-						select part.AddElements(data.Value.ToArray(), cancellationToken);
-
-			if (await UniTask.WhenAll(tasks).SuppressCancellationThrow())
-				return;
-
-			foreach (var o in GetInternalOrbiters())
-				foreach (var p in o.GetInternalParts())
-					if (p.GetChildren().Length > 0) {
-						p.SetActive(true);
-						UpdateLayout.UpdateImmediate(p.container);
-					}
-
-			await UniTask.NextFrame(cancellationToken: cancellationToken);
-			UpdateLayout.UpdateImmediate(gameObject);
-			await UniTask.NextFrame(cancellationToken: cancellationToken);
-			UpdateLayout.UpdateImmediate(gameObject);
-
-			RaycastTrimmer.Trim(gameObject);
-
-			gameObject.GetOrAddComponent<ThemedRoot>();
-
-			Client.SendGoto(Id, defaultKey, defaultArguments);
-		}
+		private UiApp     _app;
+		private Tab       _tab;
+		private IDocument _shown;
+		private bool      _reloadPending;
 
 		public int Id
 			=> this.GetId();
 
-		public bool Active {
-			get => Provider.Active;
-			set {
-				if (Provider.Active == value)
-					return;
-				Provider.Active = value;
-				Play(value ? MenuSound.Show : MenuSound.Hide);
-			}
+		public virtual bool Active {
+			get => gameObject.activeSelf;
+			set => gameObject.SetActive(value);
 		}
 
-		public IOrbiter[] GetOrbiters()
-			=> GetInternalOrbiters().Cast<IOrbiter>().ToArray();
+		public string CurrentPath
+			=> _tab?.Context?.Path;
 
-		private Orbiter[] GetInternalOrbiters()
-			=> new Orbiter[] { bottomOrbiter, topOrbiter };
+		public ITab[] Tabs
+			=> _tab == null ? Array.Empty<ITab>() : new ITab[] { _tab };
 
-		public IPart GetPart(string key)
-			=> GetOrbiters()
-				.SelectMany(o => o.GetParts())
-				.FirstOrDefault(p => p.GetKey() == key);
+		public IPart[] Parts
+			=> Main.Instance == null
+				? Array.Empty<IPart>()
+				: Main.Instance.Documents.Parts(_tab?.Context);
 
-		public void Dispose() {
-			Active = false;
-			History?.Clear();
+		/// <summary>Rect the declarative application is mounted on.</summary>
+		protected virtual RectTransform Host
+			=> (RectTransform)transform;
 
-			foreach (Transform child in contentContainer)
-				child.gameObject.Destroy();
+		/// <summary>Whether the menu resolves documents for its paths.</summary>
+		protected virtual bool UsesDocuments
+			=> true;
 
-			History = null;
+		/// <summary>Content of the menu for its current location.</summary>
+		protected virtual UiNode Content() {
+			var document = _tab?.Document?.Root as UiNode;
+			var navigate = new Action<string>(path => Open(path));
+
+			return Ui.Component<UiMainWindow>(
+				Ui.Props(
+					("context", _tab?.Context),
+					("document", document),
+					("parts", Parts),
+					("navigate", navigate),
+					("back", (Action)Back),
+					("next", (Action)Next),
+					("refresh", (Action)Reload),
+					("close", (Action)Close)
+				)
+			);
 		}
 
-		public void Go(IPage page)
-			=> History.Add(page);
+		public ITab OpenTab(IContext context) {
+			if (context == null)
+				throw new ArgumentNullException(nameof(context));
 
-		public void GoBack(int count = 1)
-			=> History.GoBack(count);
+			if (_tab != null)
+				throw new InvalidOperationException("The menu only supports a single tab, navigate it instead.");
 
-		public void GoForward(int count = 1)
-			=> History.GoForward(count);
-
-		public IPage GetCurrent()
-			=> History.GetCurrent();
-
-		public async UniTask SetPage(
-			IPage newPage,
-			IPage oldPage = null,
-			PageFlags flags = PageFlags.None,
-			CancellationToken cancellationToken = default
-		) {
-			try {
-				if (newPage == null) {
-					oldPage?.OnHide(null);
-					return;
-				}
-
-				await UniTask.Yield(cancellationToken);
-
-				var content = await newPage.GetContentAsync(contentContainer, cancellationToken);
-				if (!content) {
-					Debug.LogError($"Page {newPage.GetKey()} does not have content.");
-					return;
-				}
-
-				var rect = content.GetComponent<RectTransform>();
-				if (rect) {
-					rect.anchorMin = Vector2.zero;
-					rect.anchorMax = Vector2.one;
-					rect.offsetMin = Vector2.zero;
-					rect.offsetMax = Vector2.zero;
-					rect.pivot = new Vector2(0.5f, 0.5f);
-				}
-
-				foreach (Transform child in contentContainer)
-					if (child.gameObject.activeSelf && child.gameObject != content)
-						child.gameObject.SetActive(false);
-
-				oldPage?.OnHide(newPage);
-				if (flags.HasFlag(PageFlags.IsNew))
-					newPage.OnOpen(oldPage);
-
-				if (flags.HasFlag(PageFlags.IsRestore))
-					newPage.OnRestore(oldPage);
-
-				newPage.OnDisplay(oldPage);
-
-				UpdateForeground();
-				content.SetActive(true);
-
-				UpdateLayout.UpdateImmediate(content);
-				RaycastTrimmer.Trim(content);
-				content.GetOrAddComponent<ThemedRoot>();
-				ThemeManager.Apply(content);
-			} catch (OperationCanceledException) {
-			} catch (Exception e) {
-				Logger.LogError(e);
-			}
+			_tab = new Tab(this, 1);
+			_tab.Navigate(context);
+			return _tab;
 		}
 
-		public bool activeForeground;
-		public IModal[] Modals = Array.Empty<IModal>();
+		public void Open() {
+			Active = true;
 
-		/// <summary>Reference key of the veils a page and the zones of the orbiters bring with them.</summary>
-		private const string FOREGROUND = "foreground";
+			if (_tab == null && UsesDocuments)
+				Open(string.IsNullOrEmpty(defaultPath) ? "home" : defaultPath);
+		}
 
-		/// <summary>Reference key of the transparent layer that catches the click meant for what it covers.</summary>
-		private const string INTERACTION = "modal_interaction";
+		public void Close()
+			=> Active = false;
 
-		public RectTransform GetModalContainer()
-			=> modalContainer;
+		public virtual void Dispose() {
+			if (this)
+				gameObject.Destroy();
+		}
 
-		public bool GetActiveForeground()
-			=> activeForeground;
+		public void Open(string path, Dictionary<string, object> arguments = null) {
+			if (string.IsNullOrEmpty(path))
+				return;
 
-		/// <summary>
-		/// Shows or hides what covers the menu while a modal is open: the veils of the page, the veils of the orbiter
-		/// zones, and the transparent layer that dismisses a closable modal.
-		/// <para>
-		/// Everything about a veil is authored, not built here: its colour, its shape, the corner it is rounded with,
-		/// the raycasts it keeps (<see cref="RaycastBlocker"/>) and the click that dismisses (<see cref="ModalDismiss"/>)
-		/// live in <c>foreground.prefab</c> and in the menu prefab. A zone with nothing to click simply has no veil.
-		/// </para>
-		/// </summary>
-		private void UpdateForeground() {
-			foreach (var go in Reference.GetReferences(FOREGROUND, gameObject))
-				if (go)
-					go.SetActive(activeForeground);
+			_tab ??= new Tab(this, 1);
 
-			foreach (var go in Reference.GetReferences(INTERACTION, gameObject)) {
-				if (!go)
+			if (path == CurrentPath && arguments == null)
+				return;
+
+			_tab.Navigate(_tab.Create(path, arguments));
+		}
+
+		public void Back()
+			=> _tab?.History?.Back();
+
+		public void Next()
+			=> _tab?.History?.Forward();
+
+		public void Reload()
+			=> _tab?.Reload();
+
+		public static Menu Find(int menuId) {
+			for (var i = Instances.Count - 1; i >= 0; i--) {
+				var menu = Instances[i];
+
+				if (!menu || menu.Id != menuId)
 					continue;
 
-				if (!modalContainer || go.transform.parent != modalContainer.parent)
-					go.transform.SetAsLastSibling();
+				return menu;
+			}
 
-				go.SetActive(activeForeground);
+			return null;
+		}
+
+		public static bool Navigate(int menuId, string path, Dictionary<string, object> arguments = null) {
+			var menu = Find(menuId);
+
+			if (!menu)
+				return false;
+
+			menu.Open(path, arguments);
+			return true;
+		}
+
+		protected virtual void Start() {
+			_app = UiApp.Mount(Host, themed: true);
+			_app.SetData("menu", Id);
+			_app.Dirty.AddListener(OnAppDirty);
+			Instances.Add(this);
+
+			if (UsesDocuments)
+				Open(string.IsNullOrEmpty(defaultPath) ? "home" : defaultPath);
+			else
+				Render();
+		}
+
+		protected virtual void OnDestroy() {
+			Instances.Remove(this);
+			_tab = null;
+
+			_shown?.OnDisable();
+			_shown?.OnDestroy();
+			_shown = null;
+
+			if (_app == null)
+				return;
+
+			_app.Dirty.RemoveListener(OnAppDirty);
+			_app.Unmount();
+			_app = null;
+		}
+
+		internal void Render() {
+			if (_app == null)
+				return;
+
+			var document = _tab?.Document;
+
+			if (!ReferenceEquals(document, _shown)) {
+				_shown?.OnDisable();
+
+				_shown = document;
+
+				_shown?.OnEnable();
+			}
+			_app.Document = document;
+			_app.Render(Content());
+		}
+
+		/// <summary>
+		/// A node of the page asked for a new render: the page is built again in the late update, so a handler that
+		/// marked the tree does not rebuild it under its own feet, and before the canvas update of the frame, so the
+		/// new geometry is drawn right away instead of costing a second rebuild on the next frame. Nothing runs on a
+		/// frame where nothing changed.
+		/// </summary>
+		private void OnAppDirty() {
+			if (_reloadPending)
+				return;
+
+			_reloadPending = true;
+
+			ReloadLater(this.GetCancellationTokenOnDestroy()).Forget();
+		}
+
+		private async UniTaskVoid ReloadLater(CancellationToken token) {
+			await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, token)
+				.SuppressCancellationThrow();
+
+			_reloadPending = false;
+
+			if (token.IsCancellationRequested || _app == null || _tab == null)
+				return;
+
+			Reload();
+		}
+
+		internal IDocument Resolve(IContext context)
+			=> Main.Instance.Documents.Resolve(context);
+
+		/// <summary>Re-renders every menu, after a part changed.</summary>
+		internal static void ReloadAll() {
+			foreach (var menu in Instances)
+				if (menu)
+					menu.Reload();
+		}
+
+		private sealed class Tab : ITab {
+			private readonly Menu _menu;
+			private bool _pass;
+
+			public Tab(Menu menu, uint id) {
+				_menu   = menu;
+				Id      = id;
+				History = new History(this);
+			}
+
+			public uint Id { get; }
+
+			public IMenu Menu
+				=> _menu;
+
+			public bool Active { get; set; } = true;
+
+			public IHistoryStack History { get; }
+
+			public IDocument Document { get; private set; }
+
+			public IContext Context { get; private set; }
+
+			public void Navigate(string path, params (string key, object value)[] arguments)
+				=> Navigate(Create(path, ContextExtensions.ToDictionary(arguments)));
+
+			public void Navigate(IContext context) {
+				if (context == null)
+					return;
+
+				History.Push(Context);
+				Apply(context);
+			}
+
+			public void Reload() {
+				if (Context == null)
+					return;
+
+				Pass(() => _menu.Render());
+			}
+
+			public void Close()
+				=> throw new NotSupportedException("A tab cannot be closed, the menu owns its single tab.");
+
+			internal IContext Create(string path, Dictionary<string, object> arguments)
+				=> new Context(this, path, arguments);
+
+			internal void Apply(IContext context) {
+				Context = context;
+
+				Pass(() => {
+					Document = _menu.Resolve(Context);
+					_menu.Render();
+				});
+			}
+
+			internal void Restore(Entry entry) {
+				Context  = entry.Context;
+				Document = entry.Document;
+
+				Pass(() => _menu.Render());
+			}
+
+			/// <summary>
+			/// Resolves and renders once. A document that invalidates itself during the pass is ignored: the
+			/// tree being built reads the current state anyway, and reloading from inside the document (or the
+			/// menu) would recurse until the stack overflows.
+			/// </summary>
+			private void Pass(Action pass) {
+				if (_pass)
+					return;
+
+				_pass = true;
+
+				try {
+					pass();
+				} finally {
+					_pass = false;
+				}
 			}
 		}
 
-		public void SetActiveForeground(bool active) {
-			activeForeground = active;
-			UpdateForeground();
+		private sealed class History : IHistoryStack {
+			private readonly Tab _tab;
+			private readonly List<Entry> _back    = new();
+			private readonly List<Entry> _forward = new();
+
+			public History(Tab tab)
+				=> _tab = tab;
+
+			public int Count         => _back.Count;
+			public bool CanGoBack    => _back.Count > 0;
+			public bool CanGoForward => _forward.Count > 0;
+
+			public void Push(IContext context) {
+				if (context == null)
+					return;
+
+				_back.Add(new Entry { Document = _tab.Document, Context = context });
+				_forward.Clear();
+			}
+
+			public void Back() {
+				if (_back.Count == 0)
+					return;
+
+				var entry = Pop(_back);
+
+				_forward.Add(new Entry { Document = _tab.Document, Context = _tab.Context });
+				_tab.Restore(entry);
+			}
+
+			public void Forward() {
+				if (_forward.Count == 0)
+					return;
+
+				var entry = Pop(_forward);
+
+				_back.Add(new Entry { Document = _tab.Document, Context = _tab.Context });
+				_tab.Restore(entry);
+			}
+
+			public void Clear() {
+				_back.Clear();
+				_forward.Clear();
+			}
+
+			private static Entry Pop(List<Entry> entries) {
+				var entry = entries[entries.Count - 1];
+
+				entries.RemoveAt(entries.Count - 1);
+				return entry;
+			}
 		}
 
-		public IModal[] GetModals()
-			=> Modals;
-
-		public void RegisterModal(IModal modal) {
-			if (modal == null)
-				return;
-			Client.CoreAPI.LoggerAPI.LogDebug($"Registering modal '{modal}' to menu '{Id}'", modal is Object o ? o : modal.GetContent());
-			var list = Modals.ToList();
-			if (!list.Contains(modal))
-				list.Add(modal);
-			Modals = list.ToArray();
+		private sealed class Entry {
+			public IDocument Document;
+			public IContext Context;
 		}
-
-		public void UnregisterModal(IModal modal) {
-			if (modal == null)
-				return;
-			Client.CoreAPI.LoggerAPI.LogDebug($"Unregistering modal '{modal}' from menu '{Id}'", modal is Object o ? o : modal.GetContent());
-			var list = Modals.ToList();
-			if (list.Contains(modal))
-				list.Remove(modal);
-			Modals = list.ToArray();
-		}
-
-		public IAudioPlay Play(ResourceIdentifier sound, AudioSource source = null, float delay = 0f)
-			=> audioMenu ? audioMenu.Play(sound, source, delay) : (IAudioPlay)new NullAudioPlay();
-
-		public IAudioPlay Play(MenuSound sound, AudioSource source = null, float delay = 0f)
-			=> audioMenu ? audioMenu.Play(sound, source, delay) : (IAudioPlay)new NullAudioPlay();
-
-		public IAudioPlay Play(AudioClip clip, AudioSource source = null, float delay = 0f)
-			=> audioMenu ? audioMenu.Play(clip, source, delay) : (IAudioPlay)new NullAudioPlay();
 	}
 }

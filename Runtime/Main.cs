@@ -14,6 +14,8 @@ namespace Nox.UI.Runtime {
 
 		internal static ChannelRegister UiRegister;
 
+		public readonly RegistryManager Documents = new();
+
 		private IHandler[] _handlers = Array.Empty<IHandler>();
 
 		static internal ISettingAPI SettingAPI
