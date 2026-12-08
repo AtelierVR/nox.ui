@@ -1,0 +1,33 @@
+namespace Nox.UI.Keyboards {
+	public enum KeyboardKeyKind {
+		Character,
+		Shift,
+		AltGr,
+		Control,
+		CapsLock,
+		Backspace,
+		Delete,
+		Enter,
+		Space,
+		Tab,
+		Left,
+		Right,
+		Up,
+		Down,
+		Home,
+		End,
+		Clear,
+		Cut,
+		Copy,
+		Paste,
+		Settings,
+		Layout,
+		Page,
+		Mode,
+		Close,
+		Toggle,
+		Suggestion,
+		Spacer,
+		Custom
+	}
+}
