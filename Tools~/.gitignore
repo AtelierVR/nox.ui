@@ -1,0 +1,4 @@
+# Glyphs downloaded by the icon tool, and the byte code it leaves behind.
+.cache/
+__pycache__/
+*.pyc
