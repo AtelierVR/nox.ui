@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Nox.UI.Keyboards {
 	/// <summary>
 	/// What the keyboard can type into. A text field, a scripted page, a terminal: anything that has a text, a
@@ -5,7 +7,13 @@ namespace Nox.UI.Keyboards {
 	/// </summary>
 	public interface IKeyboardTarget {
 		/// <summary>Object the target lives on: the keyboard places itself against it.</summary>
-		UnityEngine.GameObject Host { get; }
+		GameObject Host { get; }
+
+		/// <summary>
+		/// Socket of the panel the target lives on, or <c>null</c> when it offers none: the keyboard aligns its
+		/// own anchor with it when it opens, so the keys sit where the panel expects them.
+		/// </summary>
+		Transform Anchor => null;
 
 		/// <summary>Whether the target can take text right now (active, editable).</summary>
 		bool IsUsable { get; }

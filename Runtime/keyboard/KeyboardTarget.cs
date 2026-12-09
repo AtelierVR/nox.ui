@@ -75,6 +75,9 @@ namespace Nox.UI.Keyboards {
 				? _field.gameObject
 				: null;
 
+		public Transform Anchor
+			=> KeyboardAnchor.Of(_field ? _field.transform : null);
+
 		public bool IsUsable
 			=> _field && _field.isActiveAndEnabled && _field.interactable;
 
@@ -162,6 +165,9 @@ namespace Nox.UI.Keyboards {
 			=> _field
 			? _field.gameObject
 			: null;
+
+		public Transform Anchor
+			=> KeyboardAnchor.Of(_field ? _field.transform : null);
 
 		public bool IsUsable
 			=> _field && _field.isActiveAndEnabled && _field.interactable;
