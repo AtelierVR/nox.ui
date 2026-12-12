@@ -59,6 +59,6 @@ namespace Nox.UI.Declarative {
 			=> UiHooks.UseAsync(factory, deps);
 
 		protected void ForceUpdate()
-			=> UiHooks.ForceUpdate();
+			=> UiScheduler.Invalidate(Instance ?? UiHooks.Current);
 	}
 }

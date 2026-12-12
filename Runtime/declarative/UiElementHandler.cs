@@ -75,6 +75,9 @@ namespace Nox.UI.Declarative {
 		public float Num(string key, float fallback = 0f)
 			=> UiValue.ToFloat(Value(key), fallback);
 
+		public float Ppu(string key = "ppu", float fallback = 1f)
+			=> UiDensity.For(Num(key, fallback));
+
 		public int Int(string key, int fallback = 0)
 			=> UiValue.ToInt(Value(key), fallback);
 
@@ -194,6 +197,7 @@ namespace Nox.UI.Declarative {
 			ApplyHoverStop(context, gameObject);
 			ApplyHoverTarget(context, gameObject);
 			ApplyIdle(context, gameObject);
+			ApplyFlash(context, gameObject);
 			ApplyAttach(context, gameObject);
 
 			var width = UiLength.Parse(context.Value("width"), defaultWidth);
@@ -391,6 +395,28 @@ namespace Nox.UI.Declarative {
 			} else if (fade && fade.enabled) {
 				fade.enabled = false;
 			}
+		}
+
+		private static void ApplyFlash(UiBuildContext context, GameObject gameObject) {
+			var props = context.Props;
+			var flash = gameObject.TryGetComponent(out UiFlash foundFlash)
+				? foundFlash
+				: null;
+
+			if (props == null || !props.Has("flash")) {
+				if (flash && flash.enabled)
+					flash.enabled = false;
+
+				return;
+			}
+
+			if (!flash)
+				flash = gameObject.AddComponent<UiFlash>();
+
+			flash.Duration = context.Num("flash", 0.24f);
+			flash.Color    = context.ColorOf("flash-color") ?? Color.white;
+			flash.Token    = context.Num("flash-token", 0f);
+			flash.Play();
 		}
 
 		private static void ApplyResizeCallback(UiBuildContext context, GameObject gameObject) {

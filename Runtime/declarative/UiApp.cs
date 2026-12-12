@@ -137,6 +137,22 @@ namespace Nox.UI.Declarative {
 			Dirty.Invoke();
 		}
 
+		void IUiDirtyHost.Invalidate(UiNode node) {
+			var instance = UiNodeBinding.Of(node);
+
+			if (instance == null || instance.Destroyed) {
+				((IUiDirtyHost)this).MarkDirty();
+				return;
+			}
+
+			if (instance.Component != null || instance.Function != null) {
+				UiScheduler.Invalidate(instance);
+				return;
+			}
+
+			UiScheduler.InvalidateRoot(this);
+		}
+
 		public void Render(string markup)
 			=> Render(UiMarkup.Parse(markup));
 

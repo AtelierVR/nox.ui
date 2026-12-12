@@ -10,17 +10,17 @@ namespace Nox.UI.Declarative {
 	internal static class UiValue {
 		private static readonly Dictionary<string, Color> NamedColors = new(StringComparer.OrdinalIgnoreCase) {
 			["transparent"] = new(0f, 0f, 0f, 0f),
-			["clear"]       = new(0f, 0f, 0f, 0f),
-			["white"]       = Color.white,
-			["black"]       = Color.black,
-			["red"]         = new(1f, 0f, 0f),
-			["green"]       = new(0f, 1f, 0f),
-			["blue"]        = new(0f, 0f, 1f),
-			["yellow"]      = new(1f, 0.92f, 0.02f),
-			["orange"]      = new(1f, 0.5f, 0f),
-			["purple"]      = new(0.5f, 0f, 0.5f),
-			["gray"]        = new(0.5f, 0.5f, 0.5f),
-			["grey"]        = new(0.5f, 0.5f, 0.5f)
+			["clear"] = new(0f, 0f, 0f, 0f),
+			["white"] = Color.white,
+			["black"] = Color.black,
+			["red"] = new(1f, 0f, 0f),
+			["green"] = new(0f, 1f, 0f),
+			["blue"] = new(0f, 0f, 1f),
+			["yellow"] = new(1f, 0.92f, 0.02f),
+			["orange"] = new(1f, 0.5f, 0f),
+			["purple"] = new(0.5f, 0f, 0.5f),
+			["gray"] = new(0.5f, 0.5f, 0.5f),
+			["grey"] = new(0.5f, 0.5f, 0.5f)
 		};
 
 		public static object Resolve(object raw, UiApp app)
@@ -137,7 +137,18 @@ namespace Nox.UI.Declarative {
 		}
 
 		public static int ToInt(object value, int fallback = 0)
-			=> Mathf.RoundToInt(ToFloat(value, fallback));
+			=> value switch {
+				null => fallback,
+				int i => i,
+				long l => (int)l,
+				short s => s,
+				byte b => b,
+				uint u => (int)u,
+				ulong ul => (int)ul,
+				float f => Mathf.RoundToInt(f),
+				double d => (int)Math.Round(d),
+				_ => Mathf.RoundToInt(ToFloat(value, fallback)),
+			};
 
 		public static bool ToBool(object value, bool fallback = false) {
 			switch (value) {

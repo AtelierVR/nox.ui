@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using Nox.CCK.Utils;
 using Nox.UI.Runtime;
 using UnityEngine;
+using UnityEngine.Events;
 using Logger = Nox.CCK.Utils.Logger;
 
 namespace Nox.UI.Declarative {
@@ -205,12 +206,12 @@ namespace Nox.UI.Declarative {
 					var observer = rect.GetOrAddComponent<UiRectObserver>();
 					void OnResized(Vector2 value) => setSize(value);
 
-					observer.Resized += OnResized;
+					observer.Resized.AddListener(OnResized);
 					OnResized(rect.rect.size);
 
 					return () => {
 						if (observer)
-							observer.Resized -= OnResized;
+							observer.Resized.RemoveListener(OnResized);
 					};
 				},
 				target
@@ -388,7 +389,7 @@ public static void ForceUpdate() {
 
 	[DisallowMultipleComponent]
 	public sealed class UiRectObserver : MonoBehaviour {
-		public event Action<Vector2> Resized;
+		public readonly UnityEvent<Vector2> Resized = new();
 		public Action<Vector2> Callback;
 
 		private RectTransform _rect;
@@ -417,7 +418,7 @@ public static void ForceUpdate() {
 				return;
 
 			_last = size;
-			Resized?.Invoke(size);
+			Resized.Invoke(size);
 			Callback?.Invoke(size);
 		}
 	}

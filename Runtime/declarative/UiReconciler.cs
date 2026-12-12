@@ -77,8 +77,9 @@ namespace Nox.UI.Declarative {
 			Attach(flat, parent.Node, parent.App?.Document);
 
 			var previous = parent.Children ??= new List<UiInstance>();
-			var used = new bool[previous.Count];
+			var matches = Match(flat, previous);
 			var next = new List<UiInstance>(flat.Count);
+			var kept = new bool[previous.Count];
 
 			for (var i = 0; i < flat.Count; i++) {
 				var node = flat[i];
@@ -87,25 +88,11 @@ namespace Nox.UI.Declarative {
 
 				node.Host = parent.App;
 
-				var match = -1;
-				var key = node.Key;
-
-				if (key != null) {
-					for (var j = 0; j < previous.Count; j++) {
-						if (used[j] || previous[j].Key != key || !CanReuse(previous[j], node))
-							continue;
-
-						match = j;
-						break;
-					}
-				} else if (i < previous.Count && !used[i] && previous[i].Key == null && CanReuse(previous[i], node)) {
-					match = i;
-				}
-
+				var match = matches[i];
 				UiInstance instance;
 
 				if (match >= 0) {
-					used[match] = true;
+					kept[match] = true;
 					instance = UpdateInstance(previous[match], node, force);
 				} else {
 					instance = MountInstance(parent, node, force);
@@ -118,7 +105,7 @@ namespace Nox.UI.Declarative {
 			}
 
 			for (var i = 0; i < previous.Count; i++) {
-				if (!used[i])
+				if (!kept[i])
 					DestroyInstance(previous[i]);
 			}
 
@@ -127,6 +114,102 @@ namespace Nox.UI.Declarative {
 			if (parent.IsHost)
 				ApplyOrder(parent);
 		}
+
+		/// <summary>
+		/// Pairs every new node with the instance of the tree it replaces: keyed nodes by key, then the
+		/// unkeyed ones by their longest common subsequence of tags, so inserting or removing a sibling
+		/// remounts that sibling only instead of everything that comes after it.
+		/// </summary>
+		private static int[] Match(List<UiNode> nodes, List<UiInstance> previous) {
+			var matches = new int[nodes.Count];
+			var used = new bool[previous.Count];
+
+			for (var i = 0; i < matches.Length; i++)
+				matches[i] = -1;
+
+			for (var i = 0; i < nodes.Count; i++) {
+				var key = nodes[i].Key;
+
+				if (key == null)
+					continue;
+
+				for (var j = 0; j < previous.Count; j++) {
+					if (used[j] || previous[j].Key != key || !CanReuse(previous[j], nodes[i]))
+						continue;
+
+					matches[i] = j;
+					used[j]     = true;
+					break;
+				}
+			}
+
+			var source = new List<int>(previous.Count);
+			var target = new List<int>(nodes.Count);
+
+			for (var j = 0; j < previous.Count; j++)
+				if (!used[j] && previous[j].Key == null)
+					source.Add(j);
+
+			for (var i = 0; i < nodes.Count; i++)
+				if (nodes[i].Key == null)
+					target.Add(i);
+
+			Align(nodes, previous, source, target, matches, used);
+			return matches;
+		}
+
+		private static void Align(
+			List<UiNode> nodes,
+			List<UiInstance> previous,
+			List<int> source,
+			List<int> target,
+			int[] matches,
+			bool[] used
+		) {
+			var rows = source.Count;
+			var columns = target.Count;
+
+			if (rows == 0 || columns == 0)
+				return;
+
+			if ((long)rows * columns > ALIGNMENT_LIMIT) {
+				for (var index = 0; index < columns && index < rows; index++) {
+					if (!CanReuse(previous[source[index]], nodes[target[index]]))
+						continue;
+
+					matches[target[index]] = source[index];
+					used[source[index]]    = true;
+				}
+
+				return;
+			}
+
+			var lengths = new int[rows + 1, columns + 1];
+
+			for (var row = rows - 1; row >= 0; row--)
+				for (var column = columns - 1; column >= 0; column--)
+					lengths[row, column] = CanReuse(previous[source[row]], nodes[target[column]])
+						? lengths[row + 1, column + 1] + 1
+						: Math.Max(lengths[row + 1, column], lengths[row, column + 1]);
+
+			var a = 0;
+			var b = 0;
+
+			while (a < rows && b < columns) {
+				if (CanReuse(previous[source[a]], nodes[target[b]]) && lengths[a, b] == lengths[a + 1, b + 1] + 1) {
+					matches[target[b]] = source[a];
+					used[source[a]]    = true;
+					a++;
+					b++;
+				} else if (lengths[a + 1, b] >= lengths[a, b + 1]) {
+					a++;
+				} else {
+					b++;
+				}
+			}
+		}
+
+		private const long ALIGNMENT_LIMIT = 40000;
 
 		internal static void RenderComponent(UiInstance instance, bool force = true) {
 			if (instance == null || instance.Destroyed)
