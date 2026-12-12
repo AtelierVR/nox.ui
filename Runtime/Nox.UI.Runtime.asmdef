@@ -14,8 +14,7 @@
         "Nox.CCK.Audio",
         "Nox.Social.Clients",
         "Nox.CCK.Network",
-        "Unity.InputSystem"
-    ],
+        "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

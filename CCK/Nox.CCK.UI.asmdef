@@ -4,6 +4,5 @@
 		"Nox.CCK",
 		"Nox.UI",
 		"UniTask",
-		"Unity.InputSystem"
-	]
+		"Unity.InputSystem"]
 }

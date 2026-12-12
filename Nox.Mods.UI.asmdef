@@ -7,8 +7,7 @@
         "Unity.TextMeshPro",
         "Nox.UI",
         "Nox.Widgets",
-        "Nox.UI.Runtime"
-    ],
+        "Nox.UI.Runtime"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

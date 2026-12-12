@@ -179,7 +179,7 @@ def render(font, code, size):
     face = ImageFont.truetype(ttf, size)
 
     if hasattr(face, "set_variation_by_axes"):
-        face.set_variation_by_axes(coordinates(font))
+        face.set_variation_by_axes(list(coordinates(font)))
 
     canvas = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
     ImageDraw.Draw(canvas).text(
