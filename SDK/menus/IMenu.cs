@@ -12,6 +12,12 @@ namespace Nox.UI {
 		public int Id { get; }
 
 		/// <summary>
+		/// Provider the menu was built for: the component holding the platform side of the panel, and the
+		/// implementer of the interfaces a document reads from it.
+		/// </summary>
+		public IMenuProvider Provider { get; }
+
+		/// <summary>
 		/// Tabs currently open in the menu.
 		/// </summary>
 		public ITab[] Tabs { get; }

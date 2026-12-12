@@ -31,6 +31,9 @@ namespace Nox.UI.Runtime {
 		public int Id
 			=> this.GetId();
 
+		IMenuProvider IMenu.Provider
+			=> Provider;
+
 		public virtual bool Active {
 			get => gameObject.activeSelf;
 			set => gameObject.SetActive(value);
