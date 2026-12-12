@@ -6,10 +6,10 @@ using UnityEngine.UI;
 
 namespace Nox.UI.Declarative {
 	/// <summary>
-	/// Drives a <see cref="Slider"/> from a value handed over once or from a provider polled every
-	/// frame (a playback progress, for instance), without notifying the listeners, and writes the value it
-	/// now holds into the label of the element: the text of a slider follows the drag, it is not rebuilt.
-	/// The changes made by the user are forwarded to the bound action.
+	/// Drives a <see cref="Slider"/> from a value handed over once or from a <see cref="IUiValue"/> that tells when
+	/// it changed (a playback progress, a setting a page can reset on its own), without notifying the listeners,
+	/// and writes the value it now holds into the label of the element: the text of a slider follows the drag, it
+	/// is not rebuilt. The changes made by the user are forwarded to the bound action.
 	/// </summary>
 	[DisallowMultipleComponent]
 	public sealed class UiSliderSource : MonoBehaviour {
@@ -27,14 +27,15 @@ namespace Nox.UI.Declarative {
 			if (!Slider)
 				return;
 
-			var value = Source switch {
-				Func<float> provider => provider(),
-				float number => number,
-				double number => (float)number,
-				_ => Slider.value
-			};
+			var raw = Source is IUiValue watched
+				? watched.Value
+				: Source;
 
-			value = Mathf.Clamp(value, Slider.minValue, Slider.maxValue);
+			var value = Mathf.Clamp(
+				UiValue.ToFloat(raw, Slider.value),
+				Slider.minValue,
+				Slider.maxValue
+			);
 
 			if (!Mathf.Approximately(Slider.value, value))
 				Slider.SetValueWithoutNotify(value);
@@ -84,11 +85,21 @@ namespace Nox.UI.Declarative {
 
 			Slider.onValueChanged.RemoveListener(OnValue);
 			Slider.onValueChanged.AddListener(OnValue);
+
+			if (Source is IUiValue watched) {
+				watched.Changed.AddListener(Refresh);
+				watched.Bind();
+			}
 		}
 
 		private void OnDisable() {
 			if (Slider)
 				Slider.onValueChanged.RemoveListener(OnValue);
+
+			if (Source is IUiValue watched) {
+				watched.Changed.RemoveListener(Refresh);
+				watched.Unbind();
+			}
 		}
 
 		private void OnValue(float value) {

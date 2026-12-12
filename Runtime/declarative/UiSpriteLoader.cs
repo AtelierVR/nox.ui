@@ -52,11 +52,48 @@ namespace Nox.UI.Declarative {
 			_source?.Dispose();
 			_source = new CancellationTokenSource();
 
-			if (!_image.sprite)
-				Hide();
+			var sprite = Resolve(path);
+
+			if (sprite) {
+				Apply(sprite);
+				return;
+			}
+
+			_image.sprite = null;
+			Hide();
 
 			LoadAsync(path, _source.Token).Forget();
 			EnsureRetry();
+		}
+
+		/// <summary>
+		/// Asks the asset API directly: the asynchronous overload yields a frame per namespace it walks, so a menu
+		/// showing a few dozen icons took several frames before the first one appeared. The lookup behind it is a
+		/// dictionary or an AssetDatabase query, both cheap enough to run in the same frame.
+		/// </summary>
+		private static Sprite Resolve(string path) {
+			try {
+				return PageManager.GetCoreAPI()?.AssetAPI?.GetAsset<Sprite>(path);
+			} catch (Exception exception) {
+				Logger.LogException(exception, tag: nameof(UiSpriteLoader));
+				return null;
+			}
+		}
+
+		private void Apply(Sprite sprite) {
+			_wantedPath = null;
+
+			if (!_image)
+				return;
+
+			_image.sprite = sprite;
+			_image.enabled = true;
+			Restore();
+
+			if (TryGetComponent(out UiAspectHeight aspect))
+				aspect.Refresh();
+			if (TryGetComponent(out UiCoverImage cover))
+				cover.Refresh();
 		}
 
 		private void Hide() {
@@ -170,8 +207,25 @@ namespace Nox.UI.Declarative {
 			_materialSource?.Cancel();
 			_materialSource?.Dispose();
 			_materialSource = new CancellationTokenSource();
+
+			var material = ResolveMaterial(path);
+
+			if (material) {
+				ApplyMaterial(material);
+				return;
+			}
+
 			LoadMaterialAsync(path, _materialSource.Token).Forget();
 			EnsureRetry();
+		}
+
+		private static Material ResolveMaterial(string path) {
+			try {
+				return PageManager.GetCoreAPI()?.AssetAPI?.GetAsset<Material>(path);
+			} catch (Exception exception) {
+				Logger.LogException(exception, tag: nameof(UiSpriteLoader));
+				return null;
+			}
 		}
 
 		public void Clear() {
@@ -209,16 +263,9 @@ namespace Nox.UI.Declarative {
 					return;
 				}
 
-				_wantedPath = null;
-				_image.sprite = sprite;
-				_image.enabled = true;
-				Restore();
-				if (TryGetComponent(out UiAspectHeight aspect))
-					aspect.Refresh();
-				if (TryGetComponent(out UiCoverImage cover))
-					cover.Refresh();
+				Apply(sprite);
 			} catch (OperationCanceledException) {
-				Restore();
+				// Another load took over: it owns the visibility of the image.
 			} catch (Exception exception) {
 				Logger.LogException(exception, tag: nameof(UiSpriteLoader));
 				Path = null;
@@ -240,25 +287,33 @@ namespace Nox.UI.Declarative {
 					return;
 				}
 
-				_wantedMaterial = null;
-				ReleaseMaterial();
-
-				var fluid = material.HasProperty(_fluidColor1);
-
-				if (!fluid && (UseTexture || !material.HasProperty(_useTextureId))) {
-					_image.material = material;
-					return;
-				}
-
-				_sourceMaterial = material;
-
-				_material = SharedMaterial(material, UseTexture);
-				_image.material = _material;
+				ApplyMaterial(material);
 			} catch (OperationCanceledException) {
 			} catch (Exception exception) {
 				Logger.LogException(exception, tag: nameof(UiSpriteLoader));
 				MaterialPath = null;
 			}
+		}
+
+		private void ApplyMaterial(Material material) {
+			_wantedMaterial = null;
+
+			if (!_image)
+				return;
+
+			ReleaseMaterial();
+
+			var fluid = material.HasProperty(_fluidColor1);
+
+			if (!fluid && (UseTexture || !material.HasProperty(_useTextureId))) {
+				_image.material = material;
+				return;
+			}
+
+			_sourceMaterial = material;
+
+			_material = SharedMaterial(material, UseTexture);
+			_image.material = _material;
 		}
 
 		/// <summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Nox.CCK.Utils;
+using Nox.CCK.Sources;
 using Nox.UI.Declarative.Layouts;
 using UnityEngine;
 
@@ -356,6 +357,12 @@ namespace Nox.UI.Declarative {
 			else
 				props["src"] = source;
 
+			return UiNode.Element("image", props, null);
+		}
+
+		public static UiNode Image(ResourceTextureSource source, UiProps props = null) {
+			props ??= new UiProps();
+			props["src"] = source;
 			return UiNode.Element("image", props, null);
 		}
 

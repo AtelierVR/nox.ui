@@ -6,6 +6,7 @@ using Nox.CCK.Network;
 using Nox.CCK.Theme;
 using Nox.CCK.UI;
 using Nox.CCK.Utils;
+using Nox.CCK.Sources;
 using Nox.UI.Audio;
 using Nox.UI.Runtime;
 using TMPro;
@@ -120,7 +121,7 @@ namespace Nox.UI.Declarative {
 
 				UiElementsBuiltin.ApplySprite(context, shape, context.Value("src"));
 				shape.type = Image.Type.Sliced;
-				shape.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+				shape.pixelsPerUnitMultiplier = context.Ppu();
 				shape.color = Color.white;
 				shape.raycastTarget = context.Flag("raycast", false);
 
@@ -165,7 +166,7 @@ namespace Nox.UI.Declarative {
 					if (layer.type != type)
 						layer.type = type;
 
-					layer.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+					layer.pixelsPerUnitMultiplier = context.Ppu();
 					layer.raycastTarget = context.Flag("raycast", false);
 				}
 			);
@@ -189,7 +190,7 @@ namespace Nox.UI.Declarative {
 					if (layer.type != type)
 						layer.type = type;
 
-					layer.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+					layer.pixelsPerUnitMultiplier = context.Ppu();
 					layer.raycastTarget = false;
 				}
 			);
@@ -244,6 +245,7 @@ namespace Nox.UI.Declarative {
 			fit.Ratio = context.Num("ratio", 1f);
 			fit.MinCell = context.Num("min-cell", 150f);
 			fit.MaxCell = context.Vec("cell", Vector2.zero).x;
+			fit.Even = context.Flag("even", false);
 			fit.Refresh();
 		}
 
@@ -345,7 +347,7 @@ namespace Nox.UI.Declarative {
 			shape.type = context.Flag("slice", true)
 				? Image.Type.Sliced
 				: Image.Type.Simple;
-			shape.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+			shape.pixelsPerUnitMultiplier = context.Ppu();
 			shape.color = tint ?? Color.white;
 			shape.raycastTarget = context.Flag("raycast", false);
 
@@ -389,7 +391,7 @@ namespace Nox.UI.Declarative {
 					if (layer.type != Image.Type.Sliced)
 						layer.type = Image.Type.Sliced;
 
-					layer.pixelsPerUnitMultiplier = context.Num("border-ppu", context.Num("ppu", 4f));
+					layer.pixelsPerUnitMultiplier = context.Ppu("border-ppu", context.Num("ppu", 4f));
 					layer.raycastTarget = false;
 				}
 			);
@@ -430,7 +432,7 @@ namespace Nox.UI.Declarative {
 			image.type = context.Flag("slice", false)
 				? Image.Type.Sliced
 				: Image.Type.Simple;
-			image.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+			image.pixelsPerUnitMultiplier = context.Ppu();
 			image.raycastTarget = true;
 
 			// The fade lives on the element root: pointer enter/exit walk the whole
@@ -847,12 +849,16 @@ namespace Nox.UI.Declarative {
 
 		public override void Update(UiBuildContext context) {
 			var image = context.GameObject.GetOrAddComponent<Image>();
+			var source = context.Value("src");
 			var url = context.Str("url");
+
+			if (string.IsNullOrEmpty(url) && source is ResourceTextureSource { HasUri: true } remote)
+				url = remote.Uri.ToString();
 
 			ApplyRemote(context, image, url);
 
 			if (string.IsNullOrEmpty(url))
-				UiElementsBuiltin.ApplySprite(context, image, context.Value("src"));
+				UiElementsBuiltin.ApplySprite(context, image, source);
 
 			if (context.Raw("material") != null)
 				UiElementsBuiltin.ApplyMaterial(context, image, context.Value("material"));
@@ -861,13 +867,13 @@ namespace Nox.UI.Declarative {
 			image.preserveAspect = context.Flag("aspect", false);
 			image.raycastTarget = context.Flag("raycast", false);
 			image.type = context.Flag("slice", false) ? Image.Type.Sliced : Image.Type.Simple;
-			image.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+			image.pixelsPerUnitMultiplier = context.Ppu();
 
 			ApplyFit(context, image);
 
 			ApplySheet(context);
 
-			var expectsImage = !string.IsNullOrEmpty(url) || context.Raw("src") != null || context.Raw("sheet") != null;
+			var expectsImage = !string.IsNullOrEmpty(url) || source != null || context.Raw("sheet") != null;
 
 			if (expectsImage) {
 				var visible = image.sprite != null || context.Raw("sheet") != null;
@@ -1253,7 +1259,7 @@ namespace Nox.UI.Declarative {
 			binding.Fill.type = context.Flag("slice", false)
 				? Image.Type.Sliced
 				: Image.Type.Simple;
-			binding.Fill.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+			binding.Fill.pixelsPerUnitMultiplier = context.Ppu();
 		}
 
 		private const string DEFAULT_PRESS_FILL = "@color/accent-wash";
@@ -1292,7 +1298,7 @@ namespace Nox.UI.Declarative {
 			binding.Plate.type = context.Flag("slice", false)
 				? Image.Type.Sliced
 				: Image.Type.Simple;
-			binding.Plate.pixelsPerUnitMultiplier = context.Num("back-ppu", context.Num("ppu", 1f));
+			binding.Plate.pixelsPerUnitMultiplier = context.Ppu("back-ppu", context.Num("ppu", 1f));
 		}
 
 		private static AudioMenuTrigger CreateSound(GameObject host, MenuSound sound) {
@@ -1327,7 +1333,7 @@ namespace Nox.UI.Declarative {
 					image.color = color;
 
 				image.type = context.Flag("slice", false) ? Image.Type.Sliced : Image.Type.Simple;
-				image.pixelsPerUnitMultiplier = context.Num("ppu", 1f);
+				image.pixelsPerUnitMultiplier = context.Ppu();
 
 				if (binding.Face) {
 					var mask = binding.Face.GetComponent<Mask>();
@@ -1398,6 +1404,10 @@ namespace Nox.UI.Declarative {
 				press.LongPress = context.Handler("onLongPress");
 				press.LongPressDelay = context.Num("long-press", 0.5f);
 				press.Fill = binding.Fill && binding.Fill.enabled ? binding.Fill.rectTransform : null;
+
+				if (context.Props != null && context.Props.Has("press"))
+					press.SetPress(context.Num("press", 0f));
+
 				binding.Press = press;
 			}
 
@@ -1720,6 +1730,50 @@ namespace Nox.UI.Declarative {
 		}
 	}
 
+	/// <summary>
+	/// Shows a texture handed over directly, through a sprite made for it and owned by the element: the frame it
+	/// is handed another texture releases the previous sprite, and so does its destruction, so nothing piles up
+	/// while the menu lives.
+	/// </summary>
+	[DisallowMultipleComponent]
+	public sealed class UiTextureSprite : MonoBehaviour {
+		private Texture2D _texture;
+		private Sprite _sprite;
+
+		public Sprite Bind(Texture2D texture) {
+			if (_texture == texture && _sprite)
+				return _sprite;
+
+			Release();
+
+			_texture = texture;
+
+			if (!texture)
+				return null;
+
+			_sprite = Sprite.Create(
+				texture,
+				new Rect(0f, 0f, texture.width, texture.height),
+				new Vector2(0.5f, 0.5f),
+				100f
+			);
+			_sprite.name = texture.name;
+
+			return _sprite;
+		}
+
+		public void Release() {
+			if (_sprite)
+				_sprite.Destroy();
+
+			_sprite = null;
+			_texture = null;
+		}
+
+		private void OnDestroy()
+			=> Release();
+	}
+
 	[DisallowMultipleComponent]
 	public sealed class UiScrollBinding : MonoBehaviour {
 		public ScrollRect Scroll;
@@ -1733,13 +1787,14 @@ namespace Nox.UI.Declarative {
 	}
 
 	/// <summary>
-	/// Insets the viewport on the right only while a vertical scrollbar is actually shown: a list that fits
-	/// keeps the full width, one that overflows reserves the room for the bar.
+	/// Reserves the room a vertical scrollbar needs: the bar and its right margin only while the list overflows,
+	/// the matching gutter on the left always, so the content never shifts when the bar appears.
 	/// </summary>
 	[DisallowMultipleComponent]
 	public sealed class UiScrollInset : MonoBehaviour {
 		public RectTransform Content;
 		public RectTransform Viewport;
+		public float Left;
 		public float Right;
 		public bool Vertical;
 
@@ -1858,20 +1913,24 @@ namespace Nox.UI.Declarative {
 			content.sizeDelta = Vector2.zero;
 			content.anchoredPosition = Vector2.zero;
 
-			CreateGradient(
-				context,
-				viewport,
-				"gradient_top",
-				"textures/gradient_tb.png",
-				1f
-			);
-			CreateGradient(
-				context,
-				viewport,
-				"gradient_bottom",
-				"textures/gradient_bt.png",
-				0f
-			);
+			var fadeEnabled = context.Flag("fade", true);
+
+			if (fadeEnabled) {
+				CreateGradient(
+					context,
+					viewport,
+					"gradient_top",
+					"textures/gradient_tb.png",
+					1f
+				);
+				CreateGradient(
+					context,
+					viewport,
+					"gradient_bottom",
+					"textures/gradient_bt.png",
+					0f
+				);
+			}
 
 			// Scrollbar of `scroll.prefab` (the one the modal uses): an invisible track, a 24px handle and a
 			// `dots` image centred on it, 16px from the right and 20px from the top and bottom.
@@ -1945,6 +2004,9 @@ namespace Nox.UI.Declarative {
 
 			scroll.viewport = viewport;
 			scroll.content = content;
+
+			if (!fadeEnabled)
+				return rect.gameObject;
 
 			var fade = rect.gameObject.AddComponent<UiScrollFade>();
 			fade.Scroll = scroll;
@@ -2438,7 +2500,7 @@ namespace Nox.UI.Declarative {
 				image.enabled = true;
 				UiElementsBuiltin.ApplySprite(context, image, source);
 				image.type = Image.Type.Sliced;
-				image.pixelsPerUnitMultiplier = context.Num("knob-ppu", 4f);
+				image.pixelsPerUnitMultiplier = context.Ppu("knob-ppu", 4f);
 				image.color = tint;
 			}
 
@@ -2474,7 +2536,7 @@ namespace Nox.UI.Declarative {
 			image.enabled = true;
 			UiElementsBuiltin.ApplySprite(context, image, source);
 			image.type = Image.Type.Sliced;
-			image.pixelsPerUnitMultiplier = context.Num("ppu", 7f);
+			image.pixelsPerUnitMultiplier = context.Ppu("ppu", 7f);
 			image.color = tint;
 		}
 	}
@@ -2906,7 +2968,7 @@ namespace Nox.UI.Declarative {
 					background.color = tint.Value;
 
 				background.type = Image.Type.Sliced;
-				background.pixelsPerUnitMultiplier = context.Num("ppu", 5f);
+				background.pixelsPerUnitMultiplier = context.Ppu("ppu", 5f);
 
 				// Same as buttons: the field's selectable never applies its resting
 				// tint on its own, so the background would keep the raw white color.
@@ -3182,7 +3244,7 @@ namespace Nox.UI.Declarative {
 				if (source != null) {
 					UiElementsBuiltin.ApplySprite(context, trackImage, source);
 					trackImage.type = Image.Type.Sliced;
-					trackImage.pixelsPerUnitMultiplier = context.Num("ppu", 5f);
+					trackImage.pixelsPerUnitMultiplier = context.Ppu("ppu", 5f);
 				}
 
 				var tint = context.ColorOf("background") ?? new Color(1f, 1f, 1f, 0.050980393f);
@@ -3194,7 +3256,7 @@ namespace Nox.UI.Declarative {
 				if (context.Raw("fill-src") != null) {
 					UiElementsBuiltin.ApplySprite(context, fillImage, context.Value("fill-src"));
 					fillImage.type = Image.Type.Sliced;
-					fillImage.pixelsPerUnitMultiplier = context.Num("ppu", 5f);
+					fillImage.pixelsPerUnitMultiplier = context.Ppu("ppu", 5f);
 				}
 
 				var tint = context.ColorOf("fill") ?? ThemeAccent();
@@ -3216,7 +3278,7 @@ namespace Nox.UI.Declarative {
 				if (hasHandle) {
 					UiElementsBuiltin.ApplySprite(context, handleImage, context.Value("handle-src"));
 					handleImage.type = Image.Type.Sliced;
-					handleImage.pixelsPerUnitMultiplier = context.Num("handle-ppu", 5f);
+					handleImage.pixelsPerUnitMultiplier = context.Ppu("handle-ppu", 5f);
 
 					var tint = context.ColorOf("handle") ?? Color.white;
 					if (handleImage.color != tint)
@@ -3340,7 +3402,7 @@ namespace Nox.UI.Declarative {
 				context.Value("handle-src") ?? "textures/circle_large.png"
 			);
 			image.type = Image.Type.Sliced;
-			image.pixelsPerUnitMultiplier = context.Num("handle-ppu", 5f);
+			image.pixelsPerUnitMultiplier = context.Ppu("handle-ppu", 5f);
 			image.color = context.ColorOf("handle") ?? Color.white;
 			image.raycastTarget = false;
 
@@ -3495,9 +3557,37 @@ namespace Nox.UI.Declarative {
 
 			var host = image.gameObject;
 
-			if (source is Sprite sprite) {
+			if (source is ResourceTextureSource candidate) {
+				ApplySprite(
+					context,
+					image,
+					candidate.HasResource
+						? candidate.Resource.ToString()
+						: candidate.Texture
+				);
+
+				return;
+			}
+
+			if (source is Texture2D texture) {
+				var sprite = host.GetOrAddComponent<UiTextureSprite>().Bind(texture);
+
 				if (image.sprite != sprite)
 					image.sprite = sprite;
+
+				image.enabled = true;
+
+				if (host.TryGetComponent(out UiSpriteLoader inline))
+					inline.Clear();
+
+				return;
+			}
+
+			Release(host);
+
+			if (source is Sprite spriteAsset) {
+				if (image.sprite != spriteAsset)
+					image.sprite = spriteAsset;
 
 				image.enabled = true;
 
@@ -3518,6 +3608,12 @@ namespace Nox.UI.Declarative {
 
 			if (context.GameObject.TryGetComponent(out UiSpriteLoader loader))
 				loader.Clear();
+		}
+
+		/// <summary>Drops the sprite an element made for a texture it no longer shows.</summary>
+		private static void Release(GameObject host) {
+			if (host.TryGetComponent(out UiTextureSprite owned))
+				owned.Release();
 		}
 
 		public static void ApplyMaterial(UiBuildContext context, Image image, object source, bool useTexture = true) {

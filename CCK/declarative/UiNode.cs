@@ -15,6 +15,9 @@ namespace Nox.UI.Declarative {
 	/// <summary>Host of a mounted tree: told when one of its nodes asks for a new render.</summary>
 	public interface IUiDirtyHost {
 		void MarkDirty();
+
+		/// <summary>Renders the node again, and nothing else: a node that is not a component falls back to a full pass.</summary>
+		void Invalidate(UiNode node);
 	}
 
 	public sealed class UiNode : INode {
@@ -76,6 +79,13 @@ namespace Nox.UI.Declarative {
 
 		/// <summary>Application that shows this node (set when the node is mounted).</summary>
 		public IUiDirtyHost Host;
+
+		/// <summary>
+		/// Renders this node again, and only it: a component that re-reads the state it renders from
+		/// refreshes its own subtree instead of rebuilding the page it lives in.
+		/// </summary>
+		public void Refresh()
+			=> Host?.Invalidate(this);
 
 		private bool _dirty;
 

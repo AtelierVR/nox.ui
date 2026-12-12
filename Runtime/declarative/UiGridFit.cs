@@ -8,6 +8,9 @@ namespace Nox.UI.Declarative {
 		public float MinCell = 150f;
 		public float MaxCell;
 
+		/// <summary>Keeps an even number of columns, so the cells come in pairs.</summary>
+		public bool Even;
+
 		private float _width = -1f;
 
 		private void OnEnable() {
@@ -63,6 +66,10 @@ namespace Nox.UI.Declarative {
 			var minimum   = Mathf.Max(1f, MinCell);
 			var target    = MaxCell > 0f ? Mathf.Max(MaxCell, minimum) : minimum;
 			var columns   = Mathf.Max(1, Mathf.FloorToInt((available + spacing) / (target + spacing)));
+
+			if (Even && columns > 2 && columns % 2 == 1)
+				columns--;
+
 			var cellWidth = (available - spacing * (columns - 1)) / columns;
 
 			if (MaxCell > 0f)

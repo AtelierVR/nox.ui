@@ -18,6 +18,9 @@ namespace Nox.UI.Declarative {
 		public float flexibleWidth
 			=> -1f;
 
+		public float maxWidth
+			=> -1f;
+
 		public float minHeight
 			=> Height(Group ? Group.minHeight : -1f);
 
@@ -25,6 +28,9 @@ namespace Nox.UI.Declarative {
 			=> Height(Group ? Group.preferredHeight : -1f);
 
 		public float flexibleHeight
+			=> -1f;
+
+		public float maxHeight
 			=> -1f;
 
 		public void CalculateLayoutInputHorizontal() {

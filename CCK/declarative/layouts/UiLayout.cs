@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Nox.CCK.Sources;
 using UnityEngine;
 
 namespace Nox.UI.Declarative.Layouts {
@@ -570,13 +571,58 @@ namespace Nox.UI.Declarative.Layouts {
 			Action onEnter = null,
 			Action onExit = null,
 			object progress = null,
-			bool active = false
+			bool active = false,
+			string color = null
+		) => ActionTile(
+				props => Ui.Image(icon, props),
+				label,
+				onPress,
+				disabled,
+				onEnter,
+				onExit,
+				progress,
+				active,
+				color
+			);
+
+		public static UiNode ActionTile(
+			ResourceTextureSource icon,
+			string label,
+			Action onPress,
+			bool disabled = false,
+			Action onEnter = null,
+			Action onExit = null,
+			object progress = null,
+			bool active = false,
+			string color = null
+		) => ActionTile(
+				props => Ui.Image(icon, props),
+				label,
+				onPress,
+				disabled,
+				onEnter,
+				onExit,
+				progress,
+				active,
+				color
+			);
+
+		private static UiNode ActionTile(
+			Func<UiProps, UiNode> icon,
+			string label,
+			Action onPress,
+			bool disabled,
+			Action onEnter,
+			Action onExit,
+			object progress,
+			bool active,
+			string color
 		) {
 			var foreground = disabled
 				? "@color/text-disabled"
-				: active
+				: color ?? (active
 					? "@color/text-strong"
-					: "@color/text";
+					: "@color/text");
 
 			var props = Ui.Props(
 				("style", ACTION_TILE_STYLE),
@@ -610,8 +656,7 @@ namespace Nox.UI.Declarative.Layouts {
 						("align", "middle-center"),
 						("padding", 0)
 					),
-					Ui.Image(
-						icon,
+					icon(
 						Ui.Props(
 							("width", "@number/size-icon-tile"),
 							("height", "@number/size-icon-tile"),
@@ -678,10 +723,24 @@ namespace Nox.UI.Declarative.Layouts {
 			float maxRatio = 2.5f
 		) {
 			var children = new List<UiNode>(5) {
-				ProfileBanner(placeholder ? null : banner, minRatio, maxRatio)
+				ProfileBanner(
+					placeholder
+						? null
+						: banner,
+					minRatio,
+					maxRatio
+				)
 			};
 
-			var avatar = ProfileAvatar(placeholder ? null : thumbnail, placeholder ? null : presence, placeholder);
+			var avatar = ProfileAvatar(
+				placeholder
+					? null
+					: thumbnail,
+				placeholder
+					? null
+					: presence,
+				placeholder
+			);
 
 			if (avatar != null) {
 				avatar.Props["offset"] = new Vector2(0f, PROFILE_AVATAR / 3f);
