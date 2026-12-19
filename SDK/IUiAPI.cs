@@ -2,6 +2,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Nox.UI.Declarative;
 using Nox.UI.modals;
+using UnityEngine;
 
 namespace Nox.UI {
 	/// <summary>
@@ -62,6 +63,10 @@ namespace Nox.UI {
 		/// <param name="key"></param>
 		/// <param name="args"></param>
 		public void Navigate(int menuId, string path, params (string key, object value)[] arguments);
+
+		public bool NavigateActive(string path, params (string key, object value)[] arguments);
+
+		public IUiView MakeView(RectTransform root, bool themed);
 
 		/// <summary>
 		/// Sends an action event to the menu with the specified ID.

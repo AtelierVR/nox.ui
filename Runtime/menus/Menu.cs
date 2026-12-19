@@ -148,10 +148,37 @@ namespace Nox.UI.Runtime {
 			return true;
 		}
 
+		public static bool NavigateActive(string path, Dictionary<string, object> arguments = null) {
+			Menu target = null;
+
+			for (var i = Instances.Count - 1; i >= 0; i--) {
+				var menu = Instances[i];
+				if (!menu)
+					continue;
+
+				if (target == null)
+					target = menu;
+
+				if (!menu.Active)
+					continue;
+
+				target = menu;
+				break;
+			}
+
+			if (!target)
+				return false;
+
+			target.Active = true;
+			target.Open(path, arguments);
+			return true;
+		}
+
 		protected virtual void Start() {
 			_app = UiApp.Mount(Host, themed: true);
 			_app.SetData("menu", Id);
 			_app.Dirty.AddListener(OnAppDirty);
+			Host.gameObject.GetOrAddComponent<UiMirrorBack>();
 			Instances.Add(this);
 
 			if (UsesDocuments)

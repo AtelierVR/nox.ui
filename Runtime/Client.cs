@@ -107,6 +107,12 @@ namespace Nox.UI.Runtime {
 		public void Navigate(int menuId, string path, params (string key, object value)[] arguments)
 			=> Menu.Navigate(menuId, path, ContextExtensions.ToDictionary(arguments));
 
+		public bool NavigateActive(string path, params (string key, object value)[] arguments)
+			=> Menu.NavigateActive(path, ContextExtensions.ToDictionary(arguments));
+
+		public IUiView MakeView(RectTransform root, bool themed)
+			=> root ? new UiView(UiApp.Mount(root, themed)) : null;
+
 		public void SendAction(int menuId, string action, int move = 0, int tab = 0)
 			=> PageManager.SendAction(menuId, action, move, tab);
 
