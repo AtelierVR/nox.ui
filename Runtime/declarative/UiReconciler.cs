@@ -237,6 +237,10 @@ namespace Nox.UI.Declarative {
 				ReconcileChildren(instance, new List<UiNode> { output }, force);
 
 			ApplyOrderFrom(instance);
+
+			if (instance.Container)
+				UiDepth.Order(instance.Container);
+
 			UiHooks.Flush(instance);
 		}
 

@@ -131,8 +131,10 @@ namespace Nox.UI.Declarative {
 			var gameObject = new GameObject(name, typeof(RectTransform));
 			var rect = (RectTransform)gameObject.transform;
 
-			if (parent)
+			if (parent) {
 				rect.SetParent(parent, false);
+				gameObject.layer = parent.gameObject.layer;
+			}
 
 			return rect;
 		}

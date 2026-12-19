@@ -422,6 +422,7 @@ namespace Nox.UI.Declarative {
 				var child = new GameObject(HoverLayer, typeof(RectTransform));
 				existing = (RectTransform)child.transform;
 				existing.SetParent(root, false);
+				child.layer = root.gameObject.layer;
 				UiElementsBuiltin.Stretch(existing);
 				existing.gameObject.GetOrAddComponent<LayoutElement>().ignoreLayout = true;
 			}
@@ -471,6 +472,7 @@ namespace Nox.UI.Declarative {
 				var child = new GameObject(name, typeof(RectTransform));
 				existing = (RectTransform)child.transform;
 				existing.SetParent(root, false);
+				child.layer = root.gameObject.layer;
 				UiElementsBuiltin.Stretch(existing);
 				existing.gameObject.GetOrAddComponent<LayoutElement>().ignoreLayout = true;
 			}
@@ -1985,6 +1987,7 @@ namespace Nox.UI.Declarative {
 
 			var bar = barRect.gameObject.AddComponent<Scrollbar>();
 			bar.handleRect = handle;
+			UiElementsBuiltin.Press(barRect.gameObject);
 			bar.targetGraphic = handleImage;
 			bar.direction = Scrollbar.Direction.BottomToTop;
 
@@ -2038,7 +2041,7 @@ namespace Nox.UI.Declarative {
 			UiElementsBuiltin.ApplyMaterial(context, image, "materials/background.mat");
 
 			if (!UiDepth.IsOverlay(rect))
-				image.material = UiDepth.Overlay();
+				image.material = UiDepth.Overlay(image.material);
 		}
 
 		public override void Update(UiBuildContext context) {
@@ -2347,6 +2350,7 @@ namespace Nox.UI.Declarative {
 			toggle.targetGraphic = background;
 			toggle.graphic = checkImage;
 			toggle.isOn = false;
+				UiElementsBuiltin.Press(rect.gameObject);
 
 			var binding = rect.gameObject.AddComponent<UiToggleBinding>();
 			binding.Toggle = toggle;
@@ -2453,6 +2457,7 @@ namespace Nox.UI.Declarative {
 			motion.Knob = knobRect;
 
 			toggle.onValueChanged.AddListener(on => ApplyState(onRect, motion, on));
+			UiElementsBuiltin.Press(rect.gameObject);
 			return rect.gameObject;
 		}
 
@@ -2923,6 +2928,7 @@ namespace Nox.UI.Declarative {
 			placeholder.textWrappingMode = TextWrappingModes.NoWrap;
 
 			var input = rect.gameObject.AddComponent<TMP_InputField>();
+				UiElementsBuiltin.Press(rect.gameObject);
 
 			// TMP builds its caret/selection renderer in OnEnable, which runs on
 			// AddComponent before the text component exists: cycle the component once
@@ -3171,6 +3177,7 @@ namespace Nox.UI.Declarative {
 		public override GameObject Create(UiBuildContext context) {
 			var rect = CreateRect("slider", context.Container);
 			var slider = rect.gameObject.AddComponent<Slider>();
+				UiElementsBuiltin.Press(rect.gameObject);
 
 			// `range.prefab`: the track is the masked bar (`Fill Area Background`), the accent fill lives
 			// inside it, the handle only marks the grab position and the value/unit are written on the bar.
@@ -3514,6 +3521,20 @@ namespace Nox.UI.Declarative {
 	}
 
 	internal static class UiElementsBuiltin {
+		public static AudioMenuTrigger Sound(GameObject host, MenuSound sound) {
+			var trigger = host.AddComponent<AudioMenuTrigger>();
+			trigger.mode = AudioMenuTriggerMode.Sound;
+			trigger.sound = sound;
+			return trigger;
+		}
+
+		public static UiSound Press(GameObject host) {
+			var press = host.AddComponent<UiSound>();
+			press.Hover = Sound(host, MenuSound.Hover);
+			press.Click = Sound(host, MenuSound.Click);
+			return press;
+		}
+
 		public static Color DefaultBackground() {
 			if (ThemeManager.TryGetStyle("color/surface", out var value) && UiValue.TryColor(value, out var color))
 				return color;

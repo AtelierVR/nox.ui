@@ -86,6 +86,7 @@ namespace Nox.UI.Declarative {
 
 				existing = (RectTransform)host.transform;
 				existing.SetParent(transform, false);
+				host.layer = transform.gameObject.layer;
 				existing.anchorMin = Vector2.zero;
 				existing.anchorMax = Vector2.one;
 				existing.offsetMin = Vector2.zero;

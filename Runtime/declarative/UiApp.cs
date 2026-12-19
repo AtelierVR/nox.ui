@@ -202,6 +202,22 @@ namespace Nox.UI.Declarative {
 				force
 			);
 			UiDepth.Order(Content);
+			InheritLayer(Content);
+		}
+
+		/// <summary>
+		/// Puts every element the tree holds on the layer of its canvas. An element left on the default layer is drawn
+		/// by every camera that renders the scene, the mirrors included: the personal menu alone cost its 211 graphics
+		/// in each of the reflection passes.
+		/// </summary>
+		private static void InheritLayer(Transform root) {
+			var canvas = root.GetComponentInParent<Canvas>();
+			var layer  = canvas
+				? canvas.gameObject.layer
+				: root.gameObject.layer;
+
+			foreach (var child in root.GetComponentsInChildren<Transform>(true))
+				child.gameObject.layer = layer;
 		}
 
 		public object ResolvePath(string path)

@@ -60,10 +60,17 @@ namespace Nox.UI.Declarative {
 			if (!source || !source.HasProperty(CULL_PROPERTY))
 				return Overlay();
 
+			var key = source.GetId() * 397 ^ 8;
+
+			if (_materials.TryGetValue(key, out var cached) && cached)
+				return cached;
+
 			var material = Own(source, source.name + " (overlay)", 2f);
 
 			if (!material)
 				return Overlay();
+
+			_materials[key] = material;
 
 			if (material.HasProperty(TEST_PROPERTY))
 				material.SetFloat(TEST_PROPERTY, 8f);
@@ -149,6 +156,9 @@ namespace Nox.UI.Declarative {
 		}
 
 		private static Material PanelOf(Material source) {
+			if (source && _owned.Contains(source.GetId()))
+				return source;
+
 			if (!source || !source.HasProperty(CULL_PROPERTY))
 				return Panel();
 
@@ -207,6 +217,9 @@ namespace Nox.UI.Declarative {
 		}
 
 		private static Material SolidOf(Material source, bool opaque) {
+			if (source && _owned.Contains(source.GetId()))
+				return source;
+
 			if (!source || !source.HasProperty(CULL_PROPERTY))
 				return Solid(opaque);
 
@@ -270,6 +283,9 @@ namespace Nox.UI.Declarative {
 		}
 
 		private static Material ContentOf(Material source) {
+			if (source && _owned.Contains(source.GetId()))
+				return source;
+
 			if (!source || !source.HasProperty(CULL_PROPERTY))
 				return Content();
 
@@ -336,6 +352,7 @@ namespace Nox.UI.Declarative {
 
 			material.name = name;
 			material.hideFlags = HideFlags.DontSave;
+			material.enableInstancing = true;
 
 			if (material.HasProperty(CULL_PROPERTY))
 				material.SetFloat(CULL_PROPERTY, cull);
