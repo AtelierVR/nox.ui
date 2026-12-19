@@ -214,12 +214,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: api.nox.ui::api.nox.ui.menus.ExternalAudioMenu
   defaultSource: {fileID: 5135188564769483078}
-  clickSound: {fileID: 8300000, guid: eeeda5dce5e1d344f8e2f6195f16cb38, type: 3}
-  hoverSound: {fileID: 8300000, guid: 9a6d738025ed59f4fb946bb59c20e774, type: 3}
-  showSound: {fileID: 8300000, guid: f54d352ae0dba1d40b434bf47f48964f, type: 3}
-  hideSound: {fileID: 8300000, guid: 86894f1322b94bb4b8976db21f792382, type: 3}
-  errorSound: {fileID: 8300000, guid: 7d1b4c3cebd0e954bb3880a4a67e2ea1, type: 3}
-  successSound: {fileID: 8300000, guid: ef62bfff314ae17458fcea9f6da78876, type: 3}
+  clickSound: {fileID: 8300000, guid: e04d4dab45fc1c611aa80fdf446a2421, type: 3}
+  hoverSound: {fileID: 8300000, guid: 9fbe91d9081158915ce7bb0e5b215a16, type: 3}
+  showSound: {fileID: 8300000, guid: c75f399443a160a2f62272ff10356756, type: 3}
+  hideSound: {fileID: 8300000, guid: aad995962e46d67a4e191a3be0638afb, type: 3}
+  errorSound: {fileID: 8300000, guid: fbc1097183df2e7ecfb84925aad182a2, type: 3}
+  successSound: {fileID: 8300000, guid: a9ffd5b418a054bfeaf4705b47a3d01c, type: 3}
+  warningSound: {fileID: 8300000, guid: a5a2ebc56025697993e9c94e7fa82ad2, type: 3}
+  notificationSound: {fileID: 8300000, guid: d4e16f6f8844f9f0287200669d9ab650, type: 3}
+  notificationSilentSound: {fileID: 8300000, guid: cc912bcfdd73d90cea28b8e598f5bb8e, type: 3}
+  modalSound: {fileID: 8300000, guid: c387ff825f7e24f0e6e06010a40c295f, type: 3}
+  grabSound: {fileID: 8300000, guid: 43b56b41db43b9729f7828676548d947, type: 3}
+  releaseSound: {fileID: 8300000, guid: 981a5498807c31815ec65c89195b8b1a, type: 3}
+  playerJoinSound: {fileID: 8300000, guid: 6eb79e6b3077e83562d3513e806f6563, type: 3}
+  playerLeaveSound: {fileID: 8300000, guid: a2fd76025741efcec40c679e0ad7b8d0, type: 3}
+  recordingStartSound: {fileID: 8300000, guid: c91691d2bb641ee1429a3d1854e7263b, type: 3}
+  recordingStopSound: {fileID: 8300000, guid: 97915bbf9cc8f580e357173dc1cf2279, type: 3}
 --- !u!82 &5135188564769483078
 AudioSource:
   m_ObjectHideFlags: 0
