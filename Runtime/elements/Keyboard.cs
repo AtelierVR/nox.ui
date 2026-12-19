@@ -184,7 +184,7 @@ namespace Nox.UI {
 				if (audioSource == null && keyPressSound != null) {
 					audioSource = GetComponent<AudioSource>();
 					if (audioSource == null) {
-						audioSource = gameObject.AddComponent<AudioSource>();
+						audioSource = gameObject.GetOrAddComponent<AudioSource>();
 						audioSource.playOnAwake = false;
 						audioSource.volume = 0.5f;
 						Logger.LogDebug("Created audio source component");
@@ -266,7 +266,7 @@ namespace Nox.UI {
 				if (audioSource == null && keyPressSound != null) {
 					audioSource = GetComponent<AudioSource>();
 					if (audioSource == null) {
-						audioSource = gameObject.AddComponent<AudioSource>();
+						audioSource = gameObject.GetOrAddComponent<AudioSource>();
 					}
 				}
 

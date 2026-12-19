@@ -1,3 +1,4 @@
+using Nox.CCK.Utils;
 using UnityEngine;
 using UnityEngine.UI;
 using Transform = UnityEngine.Transform;
@@ -148,7 +149,7 @@ namespace Nox.UI {
 
 			// Create audio source if needed and we have a sound
 			if (_audioSource == null && keySound != null) {
-				_audioSource = gameObject.AddComponent<AudioSource>();
+				_audioSource = gameObject.GetOrAddComponent<AudioSource>();
 				_audioSource.playOnAwake = false;
 			}
 		}
