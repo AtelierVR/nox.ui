@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Nox.Audio;
 using Nox.CCK.Theme;
 using Nox.CCK.Utils;
 using Nox.UI.Audio;
@@ -47,6 +48,8 @@ namespace Nox.UI.Runtime {
 			gameObject.GetOrAddComponent<ThemedRoot>();
 		}
 
+		private bool _shown;
+
 		public override bool Active {
 			get => Provider != null
 				? Provider.Active
@@ -61,6 +64,12 @@ namespace Nox.UI.Runtime {
 					return;
 
 				Provider.Active = value;
+
+				if (value)
+					_shown = true;
+				else if (!_shown)
+					return;
+
 				Play(value ? MenuSound.Show : MenuSound.Hide);
 			}
 		}
@@ -135,19 +144,19 @@ namespace Nox.UI.Runtime {
 			Modals = list.ToArray();
 		}
 
-		public IAudioPlay Play(ResourceIdentifier sound, AudioSource source = null, float delay = 0f)
+		public IAudioPlayback Play(ResourceIdentifier sound, AudioSource source = null, float delay = 0f)
 			=> audioMenu
 				? audioMenu.Play(sound, source, delay)
-				: new NullAudioPlay();
+				: NullAudioPlayback.Instance;
 
-		public IAudioPlay Play(MenuSound sound, AudioSource source = null, float delay = 0f)
+		public IAudioPlayback Play(MenuSound sound, AudioSource source = null, float delay = 0f)
 			=> audioMenu
 				? audioMenu.Play(sound, source, delay)
-				: new NullAudioPlay();
+				: NullAudioPlayback.Instance;
 
-		public IAudioPlay Play(AudioClip clip, AudioSource source = null, float delay = 0f)
+		public IAudioPlayback Play(AudioClip clip, AudioSource source = null, float delay = 0f)
 			=> audioMenu
 				? audioMenu.Play(clip, source, delay)
-				: new NullAudioPlay();
+				: NullAudioPlayback.Instance;
 	}
 }

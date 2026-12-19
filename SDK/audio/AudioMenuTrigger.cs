@@ -37,7 +37,7 @@ namespace Nox.UI.Audio
         /// Finds the nearest <see cref="IAudioMenu"/> in parents (including inactive)
         /// and plays the configured sound on it.
         /// </summary>
-        /// <returns>The <see cref="IAudioPlay"/> handle, or null if no menu was found.</returns>
+        /// <returns>The <see cref="Nox.Audio.IAudioPlayback"/> handle, or null if no menu was found.</returns>
         public void OnAction()
         {
             var menu = GetComponentInParent<IAudioMenu>(includeInactive: true);

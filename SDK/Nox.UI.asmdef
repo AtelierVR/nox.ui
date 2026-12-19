@@ -1,6 +1,8 @@
 {
 	"name": "Nox.UI",
-	"references":[ 
+	"references": [
 		"Nox.CCK",
-		"UniTask"]
+		"Nox.Audio",
+		"UniTask"
+	]
 }

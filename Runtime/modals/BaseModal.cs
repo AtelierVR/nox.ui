@@ -1,5 +1,6 @@
 using System.Linq;
 using Nox.CCK.Utils;
+using Nox.UI.Audio;
 using Nox.UI.modals;
 using UnityEngine;
 using UnityEngine.Events;
@@ -30,6 +31,10 @@ namespace Nox.UI.Runtime {
 			gameObject.SetActive(true);
 			transform.SetAsLastSibling();
 			Menu.SetActiveForeground(true);
+
+			if (Menu is IAudioMenu audio)
+				audio.Play(MenuSound.Modal);
+
 			OnOpen.Invoke();
 		}
 
